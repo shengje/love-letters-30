@@ -2,6 +2,7 @@
 
 30 天兩人任務卡，兩支手機共享同一份紀錄。
 - 線上：https://love-letters-30.sjh-tw.workers.dev
+- 原始碼 repo：https://github.com/shengje/love-letters-30（push main 自動部署）
 - 架構：Cloudflare Worker（網站 + API 同一個，HTML 內嵌）+ D1 `love-letters-30`（records 表）
 - 保護：共用密碼（Worker secret `ACCESS_CODE`，本機備份在 `.access-code`，mode 600，勿提交/勿公開）
 - 前端：`src/original.html` 是用戶原始檔；`src/index.html` 是共享同步版（`patch_frontend.py` 產生，勿直接改 original）
