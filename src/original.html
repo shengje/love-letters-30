@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>三十封信</title>
+<meta name="claude:search" content="三十天兩人任務卡。打開紙盒讓信件跳出來，讀信、完成任務、蓋上標章，並留下紀錄。">
+<link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#174332;--ink:#fff4e4;--paper:#fff8ee;--env:#fdecd9;--fold:#f0d2b9;--red:#ff9a9e;--box:#b4232f;--dark:#82151f;--gold:#e8c36a;color-scheme:dark}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0e2a20}}
+:root[data-theme=dark]{--bg:#0e2a20}
+.env,dialog,#card,#log li{--ink:#4a1f24;--bg:#fff8ee;--red:#b4232f;color:var(--ink)}
+h1{color:var(--gold)}
+#card{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;max-width:340px;margin:18px auto 6px;padding:12px;background:var(--paper);border:3px double var(--red);border-radius:12px}
+#card span{aspect-ratio:1;border:1.5px dashed #c9a27e;border-radius:50%;display:grid;place-items:center;font-size:.75rem;color:#9a7a66}
+#card .got{border:2px solid var(--red);background:var(--red);color:#fff;font-size:1.2rem;transform:rotate(-12deg)}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(#fff6 1.5px,transparent 2px) 0 0/70px 90px,radial-gradient(#fff4 1px,transparent 1.5px) 35px 40px/70px 90px,var(--bg);color:var(--ink);font:17px/1.8 'LXGW WenKai TC',serif}
+main{max-width:720px;margin:auto;padding:24px 16px 48px;text-align:center}
+h1{margin:0;font-size:2.1rem}h2{font-size:1.3rem}
+p{margin:6px 0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,summary:focus-visible{outline:3px solid var(--red);outline-offset:3px}
+.tabs{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:14px 0}
+.tabs button,.btn{border:1.5px solid var(--ink);background:none;border-radius:99px;padding:4px 16px}
+.tabs [aria-pressed=true],.btn.main{background:var(--ink);color:var(--bg)}
+#box{display:block;margin:64px auto 18px;width:240px;height:200px;border:0;padding:0;position:relative;background:none;filter:drop-shadow(0 14px 10px #0004)}
+#box i,#box span{position:absolute;display:block}
+.lid{left:40px;top:10px;width:190px;height:60px;background:linear-gradient(#d9424e,var(--dark));border-radius:6px 6px 0 0}
+.hole{left:10px;top:70px;width:190px;height:30px;background:#4d0c12;transform:skewX(-45deg);transform-origin:left bottom}
+.side{left:200px;top:100px;width:30px;height:90px;background:var(--dark);transform:skewY(-45deg);transform-origin:left top}
+#box .front{left:10px;top:100px;width:190px;height:90px;z-index:3;background:linear-gradient(90deg,transparent 12%,var(--gold) 12% 20%,transparent 20% 80%,var(--gold) 80% 88%,transparent 88%),linear-gradient(#d23a46,var(--box));border-top:5px solid var(--gold);display:grid;place-items:center;color:#fff;font-size:1.2rem}
+#box .mail,#box .fly{width:100px;height:68px;left:58px;top:58px;z-index:2;border:1px solid #c9ad8a;border-radius:4px;background:linear-gradient(to bottom right,transparent 49%,#e6d0b2 50%) left top/50% 60% no-repeat,linear-gradient(to bottom left,transparent 49%,#e6d0b2 50%) right top/50% 60% no-repeat,#f9eddc;transition:transform .4s,opacity .3s}
+.mail:nth-of-type(3){transform:translate(-30px,6px) rotate(-12deg)}
+.mail:nth-of-type(4){transform:translate(36px,0) rotate(11deg)}
+.mail:nth-of-type(5){transform:translate(4px,-10px) rotate(-2deg)}
+#box.open .mail{opacity:0;transform:translateY(-60px)}
+#box .fly{animation:fly .9s ease-in-out forwards}
+@keyframes fly{45%{transform:translateY(-120px) rotate(-10deg);z-index:2}60%{z-index:5}100%{transform:translateY(-30px) scale(1.7) rotate(4deg);z-index:5}}
+#letters{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:14px;margin-top:22px}
+.env{position:relative;aspect-ratio:3/2;border:0;border-radius:6px;background:linear-gradient(to bottom right,transparent 49.5%,var(--fold) 50%) left top/50% 60% no-repeat,linear-gradient(to bottom left,transparent 49.5%,var(--fold) 50%) right top/50% 60% no-repeat,var(--env);box-shadow:0 3px 0 #0002;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:6px;line-height:1.4;animation:pop .6s cubic-bezier(.2,1.4,.4,1) both}
+.env small{position:absolute;top:4px}
+@keyframes pop{from{opacity:0;transform:translateY(-160px) scale(.2) rotate(-25deg)}}
+.seal{position:absolute;right:-6px;top:-10px;width:54px;height:54px;border:3px double var(--red);border-radius:50%;color:var(--red);background:var(--paper);display:grid;place-items:center;transform:rotate(-14deg);font-weight:700;font-size:.85rem}
+.btn:disabled{opacity:.6;cursor:default}
+dialog{width:min(92vw,420px);border:0;border-radius:6px;padding:28px 22px 20px;color:var(--ink);background:repeating-linear-gradient(var(--paper) 0 31px,var(--fold) 31px 32px);text-align:left;animation:pop .5s both}
+dialog::backdrop{background:#10122299}
+dialog .seal{right:16px;top:14px;width:76px;height:76px;font-size:1.1rem;animation:stamp .35s ease-in}
+@keyframes stamp{from{transform:scale(2.6) rotate(10deg);opacity:0}}
+textarea{width:100%;font:inherit;color:inherit;background:var(--paper);border:1px solid var(--ink);border-radius:6px;padding:8px}
+.row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px}
+section,details{text-align:left;margin-top:32px}
+#log{list-style:none;padding:0}
+#log li{background:var(--paper);border-radius:6px;padding:8px 14px;margin:8px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<h1>三十封信</h1>
+<p>給我們的 30 天重新認識彼此計畫。<br>期待與妳一起完成❤️</p>
+<div id="card" role="img"></div>
+<p id="count"></p>
+<div class="tabs" id="tabs"></div>
+<p id="goal"></p>
+<button id="box"><i class="lid"></i><i class="hole"></i><i class="mail"></i><i class="mail"></i><i class="mail"></i><i class="side"></i><span class="front" id="boxText">打開盒子</span></button>
+<button class="btn main" id="draw"></button>
+<div id="letters"></div>
+<section><h2>我們的紀錄</h2><ul id="log"></ul></section>
+<details><summary>小約定與溝通三步驟</summary>
+<p>不強迫每天完成，累了就休息。活動不是作業，不要求對方一定熱情回應。每天留一段不看手機的兩人時間。</p>
+<p>有摩擦時：<br>一、先說感受，不急著指責。<br>二、確認自己有沒有理解對方。<br>三、一起找出下次可以怎麼做。<br>情緒很強烈時，先暫停，約好稍後再談。</p>
+<p>30 天後保留三個習慣：每天 10 分鐘聊天、每週一次約會、每週一次分享感謝。</p>
+</details>
+</main>
+<dialog id="dlg" aria-labelledby="dt"></dialog>
+<script>
+const T=`今日心情交換|各分享今天一件開心的事。
+感謝小任務|感謝對方一件平常容易忽略的事。
+音樂分享|各分享一首最近喜歡的歌，說說原因。
+回憶殺|分享第一次約會時對彼此的印象。
+放鬆陪伴|一起喝飲料、吃點心，不滑手機。
+猜猜我|猜對方最近最想吃什麼、去哪裡或做什麼。
+一起散步|不談工作和家務，聊聊最近的生活。
+照片回憶|各挑一張喜歡的共同照片，分享當時的故事。
+小小稱讚|說出對方最近一個讓自己欣賞的地方。
+理想休息日|討論兩個人最想怎麼度過一個假日。
+夫妻快問快答|互相出 5 道趣味題，沒有標準答案。例如：如果重新談戀愛，你會怎麼追我？你覺得我最可愛的習慣是什麼？明天突然放假，最想跟我去哪裡？我們誰比較愛撒嬌？有什麼想跟我一起嘗試？
+交換美食|各選一樣想讓對方吃的食物，一起分享。
+一起看電影|選一部兩人都沒看過的電影，看完聊感想。
+小型約會|一起外出吃飯或喝咖啡，安排專屬兩人的時間。
+30 秒擁抱|如果雙方都舒服，好好抱一下，不急著做其他事。
+交換願望|各說一件想一起完成的事。
+一起做料理|嘗試一道沒一起做過的料理，分工完成。
+神秘小紙條|留一句鼓勵、感謝或甜蜜的話給對方。
+角色交換|各自幫對方安排一段放鬆時間，尊重對方喜好。
+兩人遊戲夜|玩桌遊、猜謎或雙人遊戲，重點是一起笑。
+愛的表達方式|分享什麼行為最讓自己感受到愛與被重視。
+我最欣賞你的地方|各說出三件欣賞對方的事。
+理想相處模式|討論希望平日如何安排兩人相處時間。
+互相理解|各分享一件最近讓自己感到壓力的事；先聽，不急著給建議。
+放鬆按摩|在對方願意且舒服的前提下，互相按摩或陪伴放鬆。
+溝通練習|各分享一件希望對方理解的事，練習先聽懂再回應。
+未來旅行|一起規劃下一次兩人旅行，先想目的地或想做的事。
+正式約會|安排一場不被工作、家務或手機打擾的約會。
+給對方一封信|寫下感謝、欣賞，以及對未來相處的期待。
+兩人回顧|選出最喜歡的活動，討論想保留哪些習慣。`.split('\n').map(s=>s.split('|'));
+const P=[['舒服相處','降低互動壓力，恢復自然聊天。'],['共同樂趣','創造共同回憶，讓相處有所期待。'],['親密與溝通','增加親密感，練習更好的溝通。']];
+const $=id=>document.getElementById(id),KEY='letters30';
+let done={},phase=0,opened=false;
+try{done=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+const early=()=>Object.keys(done).filter(i=>+i<29).length;
+const finalReady=()=>early()===29||!!done[29];
+const pool=()=>T.map((_,i)=>i).slice(phase*10,phase*10+10).filter(i=>i<29&&!done[i]);
+let unlock=false;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(done))}catch(e){}};
+function render(){
+const n=Object.keys(done).length;
+$('card').setAttribute('aria-label',`集章卡，已蓋 ${n} 個章`);$('card').innerHTML=T.map((_,k)=>k<n?'<span class="got">♥︎</span>':`<span>${k===29?'🎄':k+1}</span>`).join('');$('count').textContent=n===30?'三十封信都收到了 ❤️':`已完成 ${n} / 30`;
+$('tabs').innerHTML=P.map((p,i)=>`<button aria-pressed="${i===phase}" data-p="${i}">${p[0]}</button>`).join('');
+$('goal').textContent=P[phase][1];
+$('box').className=opened?'open':'';
+$('boxText').textContent=opened?'收起信件':'打開盒子';
+const left=pool().length;
+$('draw').disabled=!left;
+$('draw').textContent=left?'隨機抽一封':'這個盒子的信都完成了';
+$('letters').innerHTML=opened?T.slice(phase*10,phase*10+10).map((t,k)=>{const i=phase*10+k;if(i===29&&!finalReady())return'';return`<button class="env" style="animation-delay:${k*70}ms" data-i="${i}"><small>第 ${i+1} 號</small>${t[0]}${done[i]?'<span class="seal">完成</span>':''}</button>`}).join(''):'';
+const ids=Object.keys(done).sort((a,b)=>done[b].at-done[a].at);
+$('log').innerHTML='';
+if(!ids.length)$('log').innerHTML='<li>還沒有紀錄。打開盒子，挑第一封信吧。</li>';
+ids.forEach(i=>{const li=document.createElement('li'),r=done[i];li.textContent=`${new Date(r.at).toLocaleDateString('zh-TW')}　第 ${+i+1} 號 ${T[i][0]}${r.note?'\n'+r.note:''}`;$('log').append(li)});
+}
+function openLetter(i){
+const d=$('dlg'),r=done[i];
+d.innerHTML=`${r?'<span class="seal">完成</span>':''}<p>第 ${i+1} 號</p><h2 id="dt">${T[i][0]}</h2><p>${T[i][1]}</p><label for="note">想記下的話（可不填）</label><textarea id="note" rows="3"></textarea><div class="row">${r?'<button class="btn" id="undo">取消完成</button>':''}<button class="btn" id="close">收起信</button><button class="btn main" id="ok">${r?'儲存紀錄':'完成任務'}</button></div>`;
+$('note').value=r?r.note:'';
+$('close').onclick=()=>d.close();
+$('ok').onclick=()=>{const first=!done[i];done[i]={at:r?r.at:Date.now(),note:$('note').value.trim()};if(first&&i<29&&early()===29&&!done[29])unlock=true;save();render();first?openLetter(i):d.close()};
+if(r)$('undo').onclick=()=>{delete done[i];save();render();d.close()};
+if(!d.open)d.showModal();
+}
+$('draw').onclick=()=>{const p=pool();if(!p.length)return;const i=p[Math.floor(Math.random()*p.length)];if(matchMedia('(prefers-reduced-motion:reduce)').matches)return openLetter(i);$('draw').disabled=true;const f=document.createElement('i');f.className='fly';$('box').append(f);$('box').scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>{f.remove();$('draw').disabled=false;openLetter(i)},1100)};
+$('dlg').onclose=()=>{if(unlock){unlock=false;phase=2;opened=true;render();openLetter(29)}};
+$('box').onclick=()=>{opened=!opened;render()};
+$('tabs').onclick=e=>{const p=e.target.dataset.p;if(p!==undefined){phase=+p;opened=false;render()}};
+$('letters').onclick=e=>{const b=e.target.closest('.env');if(b)openLetter(+b.dataset.i)};
+render();
+</script>
+</body>
+</html>
