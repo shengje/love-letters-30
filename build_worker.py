@@ -2,29 +2,11 @@
 """Build worker.js: serves the page, manifest, icons, service worker, and
 the shared-records API backed by D1 (binding DB). Access is gated by the
 ACCESS_CODE secret, compared as SHA-256 hashes."""
-import base64, io, json, pathlib
-from PIL import Image, ImageDraw
+import json, pathlib
+from icons_data import ICON180, ICON512
 
 root = pathlib.Path(__file__).parent
 html = (root / "src" / "index.html").read_text(encoding="utf-8")
-
-def icon(size):
-    img = Image.new("RGB", (size, size), (23, 67, 50))  # deep green
-    d = ImageDraw.Draw(img)
-    m = size * 0.16
-    # envelope
-    d.rounded_rectangle([m, size*0.30, size-m, size*0.72], radius=size*0.04,
-                        fill=(253, 236, 217), outline=(201, 162, 126), width=max(2, size//128))
-    d.polygon([(m, size*0.30), (size/2, size*0.55), (size-m, size*0.30)],
-              fill=(240, 210, 185))
-    # heart seal
-    cx, cy, r = size/2, size*0.60, size*0.085
-    d.ellipse([cx-r, cy-r*0.9, cx, cy+r*0.1], fill=(180, 35, 47))
-    d.ellipse([cx, cy-r*0.9, cx+r, cy+r*0.1], fill=(180, 35, 47))
-    d.polygon([(cx-r*0.92, cy-r*0.15), (cx+r*0.92, cy-r*0.15), (cx, cy+r*1.15)],
-              fill=(180, 35, 47))
-    buf = io.BytesIO(); img.save(buf, "PNG")
-    return base64.b64encode(buf.getvalue()).decode()
 
 manifest = {
     "name": "三十封信", "short_name": "三十封信", "start_url": "/",
@@ -120,7 +102,7 @@ export default {
 };
 """ % (json.dumps(html, ensure_ascii=False),
        json.dumps(json.dumps(manifest, ensure_ascii=False)),
-       json.dumps(sw), json.dumps(icon(180)), json.dumps(icon(512)))
+       json.dumps(sw), json.dumps(ICON180), json.dumps(ICON512))
 
 (root / "worker.js").write_text(worker, encoding="utf-8")
 print("worker.js bytes:", len(worker.encode()))
