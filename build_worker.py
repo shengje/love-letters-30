@@ -18,7 +18,7 @@ manifest = {
     ],
 }
 
-sw = """const CACHE='letters30-v2';
+sw = """const CACHE='letters30-v3';
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.add('/')).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{
@@ -75,7 +75,7 @@ export default {
       return new Response(SW,{headers:{'Content-Type':'text/javascript','Cache-Control':'no-cache'}});
     if(path==='/icon-180.png'||path==='/icon-512.png')
       return new Response(b64bytes(path.includes('180')?ICON180:ICON512),{headers:{'Content-Type':'image/png','Cache-Control':'public, max-age=86400'}});
-    if(path==='/api/health')return json({ok:true,app:'love-letters-30',version:2});
+    if(path==='/api/health')return json({ok:true,app:'love-letters-30',version:3});
     if(path.startsWith('/api/')){
       if(!(await authorized(req,env)))return json({error:'unauthorized'},401);
       if(path==='/api/push/config'&&req.method==='GET'){
