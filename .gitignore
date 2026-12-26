@@ -1,3 +1,4 @@
 .access-code
 __pycache__/
 *.pyc
+.vapid-keys

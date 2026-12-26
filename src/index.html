@@ -61,6 +61,7 @@ section,details{text-align:left;margin-top:32px}
 #sync{font-size:.85rem;opacity:.85;min-height:1.5em}
 #gate input{width:100%;font:inherit;color:inherit;background:var(--paper);border:1px solid var(--ink);border-radius:6px;padding:8px;margin:4px 0 12px}
 #gateErr{color:var(--red);min-height:1.5em}
+#pushTime{font:inherit;color:inherit;background:var(--paper);border:1px solid var(--ink);border-radius:6px;padding:4px 8px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -81,6 +82,16 @@ section,details{text-align:left;margin-top:32px}
 <p>不強迫每天完成，累了就休息。活動不是作業，不要求對方一定熱情回應。每天留一段不看手機的兩人時間。</p>
 <p>有摩擦時：<br>一、先說感受，不急著指責。<br>二、確認自己有沒有理解對方。<br>三、一起找出下次可以怎麼做。<br>情緒很強烈時，先暫停，約好稍後再談。</p>
 <p>30 天後保留三個習慣：每天 10 分鐘聊天、每週一次約會、每週一次分享感謝。</p>
+<h2>每日提醒</h2>
+<p id="pushStatus">每天在你選的時間提醒抽信；當天已經完成就不會吵你。</p>
+<p><label for="pushTime">提醒時間</label>
+<input type="time" id="pushTime" step="900" value="20:00"></p>
+<div class="row" style="justify-content:flex-start">
+<button class="btn main" id="pushToggle">開啟每日提醒</button>
+<button class="btn" id="pushTest" hidden>送測試通知</button>
+</div>
+<p><small>小提醒：iPhone 要先把這個網站「加入主畫面」，再從主畫面圖示打開，才能開啟通知。</small></p>
+<p><small>版本 v2</small></p>
 </details>
 </main>
 <dialog id="dlg" aria-labelledby="dt"></dialog>
@@ -249,6 +260,74 @@ setInterval(()=>{if(code()&&!$('dlg').open&&document.visibilityState==='visible'
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&code()&&!$('dlg').open)syncNow()});
 addEventListener('online',()=>{if(code())syncNow()});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
+// ---- daily reminder (Web Push) ----
+const urlB64ToBytes=b64=>{const pad='='.repeat((4-b64.length%4)%4);const raw=atob((b64+pad).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(raw,c=>c.charCodeAt(0))};
+async function pushState(){
+  if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window))return{state:'unsupported'};
+  const reg=await navigator.serviceWorker.ready;
+  const sub=await reg.pushManager.getSubscription();
+  return{state:sub?'on':'off',reg,sub};
+}
+async function renderPush(){
+  const st=await pushState().catch(()=>({state:'unsupported'}));
+  const btn=$('pushToggle'),test=$('pushTest'),status=$('pushStatus');
+  if(st.state==='unsupported'){
+    btn.disabled=true;test.hidden=true;
+    status.textContent='這支裝置還不能開啟通知。iPhone 請先把網站加入主畫面，再從主畫面圖示打開。';
+    return;
+  }
+  btn.disabled=false;
+  if(st.state==='on'){
+    btn.textContent='關閉每日提醒';test.hidden=false;
+    status.textContent=`每日提醒已開啟，時間 ${$('pushTime').value}。當天完成就不提醒。`;
+  }else{
+    btn.textContent='開啟每日提醒';test.hidden=true;
+    status.textContent='每天在你選的時間提醒抽信；當天已經完成就不會吵你。';
+  }
+}
+async function saveSubscription(sub){
+  await api('/api/push/subscribe',{method:'POST',body:JSON.stringify({
+    subscription:sub.toJSON(),name:myName(),remindTime:$('pushTime').value})});
+  localStorage.setItem('letters30-remind-time',$('pushTime').value);
+}
+$('pushTime').value=localStorage.getItem('letters30-remind-time')||'20:00';
+$('pushToggle').onclick=async()=>{
+  const btn=$('pushToggle');btn.disabled=true;
+  try{
+    const st=await pushState();
+    if(st.state==='on'){
+      await api('/api/push/unsubscribe',{method:'POST',body:JSON.stringify({endpoint:st.sub.endpoint})}).catch(()=>{});
+      await st.sub.unsubscribe();
+    }else{
+      if(!code()){showGate();return}
+      const perm=await Notification.requestPermission();
+      if(perm!=='granted'){$('pushStatus').textContent='通知權限被拒絕了，要到系統設定裡允許這個網站的通知才能開啟。';return}
+      const cfg=await api('/api/push/config');
+      const sub=await st.reg.pushManager.subscribe({
+        userVisibleOnly:true,applicationServerKey:urlB64ToBytes(cfg.publicKey)});
+      await saveSubscription(sub);
+    }
+  }catch(e){
+    $('pushStatus').textContent='開啟失敗，稍後再試一次。iPhone 請確認是從主畫面圖示打開的。';
+  }finally{btn.disabled=false;renderPush()}
+};
+$('pushTime').onchange=async()=>{
+  localStorage.setItem('letters30-remind-time',$('pushTime').value);
+  const st=await pushState().catch(()=>({}));
+  if(st.state==='on'){try{await saveSubscription(st.sub)}catch(e){}}
+  renderPush();
+};
+$('pushTest').onclick=async()=>{
+  const st=await pushState().catch(()=>({}));
+  if(st.state!=='on')return;
+  $('pushTest').disabled=true;
+  try{
+    const r=await api('/api/push/test',{method:'POST',body:JSON.stringify({endpoint:st.sub.endpoint})});
+    $('pushStatus').textContent=r.sent?'測試通知已送出，看看有沒有跳出來 💌':'測試通知沒送成功，稍後再試。';
+  }catch(e){$('pushStatus').textContent='測試通知沒送成功，稍後再試。'}
+  $('pushTest').disabled=false;
+};
+renderPush();
 </script>
 </body>
 </html>

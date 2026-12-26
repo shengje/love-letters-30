@@ -15,3 +15,8 @@ database_id = "31603acc-a9f0-4f7a-a881-db9906aeded1"
 
 # Secret (set in the Cloudflare dashboard, never here):
 #   ACCESS_CODE  shared passcode the two phones enter once
+
+# Daily-reminder check every 15 minutes (handler converts to Asia/Taipei
+# and only notifies phones whose chosen time matches).
+[triggers]
+crons = ["*/15 * * * *"]

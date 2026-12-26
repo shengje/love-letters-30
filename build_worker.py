@@ -18,7 +18,7 @@ manifest = {
     ],
 }
 
-sw = """const CACHE='letters30-v1';
+sw = """const CACHE='letters30-v2';
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.add('/')).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{
@@ -29,9 +29,25 @@ self.addEventListener('fetch',e=>{
     return r;
   }).catch(()=>caches.match(e.request).then(r=>r||caches.match('/'))));
 });
+self.addEventListener('push',e=>{
+  let data={title:'三十封信 💌',body:'今天還沒抽信喔，打開盒子挑一封吧',url:'/'};
+  try{data={...data,...e.data.json()}}catch(err){}
+  e.waitUntil(self.registration.showNotification(data.title,{
+    body:data.body,tag:data.tag||'daily-reminder',icon:'/icon-180.png',badge:'/icon-180.png',
+    data:{url:data.url||'/'}}));
+});
+self.addEventListener('notificationclick',e=>{
+  e.notification.close();
+  const url=(e.notification.data&&e.notification.data.url)||'/';
+  e.waitUntil(clients.matchAll({type:'window',includeUncontrolled:true}).then(list=>{
+    for(const c of list){if('focus' in c)return c.focus()}
+    return clients.openWindow(url);
+  }));
+});
 """
 
 worker = """
+import { ensurePushTable, pushConfigured, runDailyReminders, sendPush, testPayload, validRemindTime } from './push.js';
 const HTML = %s;
 const MANIFEST = %s;
 const SW = %s;
@@ -59,9 +75,48 @@ export default {
       return new Response(SW,{headers:{'Content-Type':'text/javascript','Cache-Control':'no-cache'}});
     if(path==='/icon-180.png'||path==='/icon-512.png')
       return new Response(b64bytes(path.includes('180')?ICON180:ICON512),{headers:{'Content-Type':'image/png','Cache-Control':'public, max-age=86400'}});
-    if(path==='/api/health')return json({ok:true,app:'love-letters-30',version:1});
+    if(path==='/api/health')return json({ok:true,app:'love-letters-30',version:2});
     if(path.startsWith('/api/')){
       if(!(await authorized(req,env)))return json({error:'unauthorized'},401);
+      if(path==='/api/push/config'&&req.method==='GET'){
+        if(!pushConfigured(env))return json({error:'push not configured'},503);
+        return json({publicKey:env.VAPID_PUBLIC_KEY});
+      }
+      if(path==='/api/push/subscribe'&&req.method==='POST'){
+        const body=await req.json().catch(()=>({}));
+        const sub=body.subscription||{};
+        if(!sub.endpoint||!sub.keys||!sub.keys.p256dh||!sub.keys.auth)
+          return json({error:'bad subscription'},400);
+        const remindTime=validRemindTime(body.remindTime)?body.remindTime:'20:00';
+        await ensurePushTable(env);
+        const now=Date.now();
+        await env.DB.prepare(
+          'INSERT INTO push_subscriptions(endpoint,p256dh,auth,name,remind_time,created_at,updated_at) VALUES(?,?,?,?,?,?,?) '+
+          'ON CONFLICT(endpoint) DO UPDATE SET p256dh=excluded.p256dh,auth=excluded.auth,name=excluded.name,remind_time=excluded.remind_time,updated_at=excluded.updated_at'
+        ).bind(sub.endpoint,sub.keys.p256dh,sub.keys.auth,String(body.name||'').slice(0,12),remindTime,now,now).run();
+        return json({ok:true,remindTime});
+      }
+      if(path==='/api/push/unsubscribe'&&req.method==='POST'){
+        const body=await req.json().catch(()=>({}));
+        await ensurePushTable(env);
+        await env.DB.prepare('DELETE FROM push_subscriptions WHERE endpoint=?')
+          .bind(String(body.endpoint||'')).run();
+        return json({ok:true});
+      }
+      if(path==='/api/push/test'&&req.method==='POST'){
+        if(!pushConfigured(env))return json({error:'push not configured'},503);
+        const body=await req.json().catch(()=>({}));
+        await ensurePushTable(env);
+        const row=await env.DB.prepare(
+          'SELECT endpoint,p256dh,auth FROM push_subscriptions WHERE endpoint=?'
+        ).bind(String(body.endpoint||'')).first();
+        if(!row)return json({error:'not subscribed'},404);
+        const status=await sendPush(env,
+          {endpoint:row.endpoint,keys:{p256dh:row.p256dh,auth:row.auth}},testPayload());
+        if(status===404||status===410)
+          await env.DB.prepare('DELETE FROM push_subscriptions WHERE endpoint=?').bind(row.endpoint).run();
+        return json({ok:status>=200&&status<300,sent:status>=200&&status<300?1:0,status});
+      }
       if(path==='/api/state'&&req.method==='GET'){
         const {results}=await env.DB.prepare('SELECT letter_id,note,author,done_at,updated_at FROM records').all();
         const records={};
@@ -98,6 +153,9 @@ export default {
       return json({error:'not found'},404);
     }
     return new Response('Not found',{status:404});
+  },
+  async scheduled(event,env,ctx){
+    ctx.waitUntil(runDailyReminders(env,new Date(event.scheduledTime)));
   }
 };
 """ % (json.dumps(html, ensure_ascii=False),
